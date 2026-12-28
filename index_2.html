@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Секретний рівень — 5 випробувань</title>
+  <meta name="description" content="Пройди 5 випробувань під тиском часу, щоб відкрити прихований подарунок." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & RESET
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-deep: #0b0a10;
+      --bg-mid: #100e17;
+      --surface: #13111a;
+      --surface-inner: #0a090f;
+      --gold: #d9b56c;
+      --gold-mid: #c9a152;
+      --gold-light: #f0d394;
+      --gold-dim: rgba(217, 181, 108, 0.24);
+      --gold-strong: rgba(240, 211, 148, 0.56);
+      --emerald: #2fd39a;
+      --emerald-dark: #1ea878;
+      --crimson: #f26b7a;
+      --crimson-dark: #d24b5b;
+      --amber: #e2a44c;
+      --ivory: #f4efe4;
+      --muted: #9a94a6;
+      --font-display: 'Lora', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-ui: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --radius-card: 12px;
+      --radius-btn: 9px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-deep);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(217, 181, 108, 0.08), transparent 46%),
+        linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
+    }
+
+    /* Crisp Edge Flash Feedback (no particles, no blur) */
+    .edge-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      opacity: 0;
+      border: 2px solid transparent;
+      transition: opacity 0.14s ease;
+    }
+    .edge-flash.ok {
+      border-color: rgba(47, 211, 154, 0.6);
+      background: rgba(47, 211, 154, 0.035);
+      opacity: 1;
+    }
+    .edge-flash.err {
+      border-color: rgba(242, 107, 122, 0.68);
+      background: rgba(242, 107, 122, 0.05);
+      opacity: 1;
+    }
+
+    /* =====================================================================
+       2. TOP BAR
+       ===================================================================== */
+    .topbar {
+      position: relative;
+      z-index: 25;
+      width: 100%;
+      max-width: 720px;
+      padding: 16px 14px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      max-width: 300px;
+      min-width: 0;
+    }
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-ui);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid rgba(217, 181, 108, 0.28);
+      flex-shrink: 0;
+      transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+    }
+    .step-dot.active {
+      color: #100e14;
+      background: var(--gold-light);
+      border-color: var(--gold-light);
+    }
+    .step-dot.done {
+      color: #091c15;
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+    .step-line {
+      flex: 1;
+      height: 1.5px;
+      min-width: 8px;
+      background: rgba(217, 181, 108, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    .step-line::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.3s var(--ease-out);
+    }
+    .step-line.done::after { transform: scaleX(1); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-light);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+    .icon-btn:hover { border-color: var(--gold-light); }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.muted { color: var(--muted); border-color: rgba(154, 148, 166, 0.28); }
+    .icon-btn svg { width: 17px; height: 17px; display: block; }
+
+    /* =====================================================================
+       3. APP SHELL & CARDS WITH DELICATE GOLD CORNERS
+       ===================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px 32px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 660px;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .screen.active {
+      display: flex;
+      animation: screenIn 0.3s var(--ease-out) forwards;
+    }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--radius-card);
+      padding: clamp(22px, 4vw, 34px) clamp(16px, 4vw, 32px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    /* Delicate geometric corner brackets */
+    .card::before, .card::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+      border-color: var(--gold-strong);
+      border-style: solid;
+    }
+    .card::before {
+      top: 7px;
+      left: 7px;
+      border-width: 1.5px 0 0 1.5px;
+      border-top-left-radius: 5px;
+    }
+    .card::after {
+      bottom: 7px;
+      right: 7px;
+      border-width: 0 1.5px 1.5px 0;
+      border-bottom-right-radius: 5px;
+    }
+
+    .card.shake { animation: crispShake 0.28s ease; }
+    @keyframes crispShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .eyebrow {
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 2.55rem);
+      font-weight: 600;
+      line-height: 1.22;
+      color: var(--ivory);
+      margin-bottom: 12px;
+    }
+    .hero-sub {
+      font-family: var(--font-ui);
+      font-size: clamp(0.92rem, 2.4vw, 1.02rem);
+      line-height: 1.62;
+      color: var(--muted);
+      max-width: 460px;
+      margin-bottom: 18px;
+    }
+    .hairline {
+      width: 68px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0 auto 14px;
+    }
+
+    .diff-pill-trigger {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(217, 181, 108, 0.08);
+      border: 1px solid rgba(217, 181, 108, 0.3);
+      color: var(--gold-light);
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 22px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .diff-pill-trigger:hover {
+      border-color: var(--gold-light);
+      background: rgba(217, 181, 108, 0.14);
+    }
+
+    .trial-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-ui);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .timer-text {
+      color: var(--gold-light);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+    .timer-text.danger { color: var(--crimson); }
+
+    .timer-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 5px;
+      background: rgba(244, 239, 228, 0.1);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-mid), var(--gold), var(--gold-light));
+      transform-origin: left center;
+      transform: scaleX(1);
+    }
+    .timer-fill.danger { background: var(--crimson); }
+
+    .trial-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.42rem, 4vw, 1.95rem);
+      font-weight: 600;
+      line-height: 1.24;
+      color: var(--ivory);
+      margin-bottom: 7px;
+    }
+    .trial-desc {
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      line-height: 1.54;
+      color: var(--muted);
+      max-width: 520px;
+      margin-bottom: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      background: rgba(217, 181, 108, 0.08);
+      border: 1px solid rgba(217, 181, 108, 0.3);
+      margin-bottom: 14px;
+      min-height: 32px;
+      transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+    .status-pill.ok {
+      color: var(--emerald);
+      background: rgba(47, 211, 154, 0.1);
+      border-color: rgba(47, 211, 154, 0.45);
+    }
+    .status-pill.err {
+      color: var(--crimson);
+      background: rgba(242, 107, 122, 0.1);
+      border-color: rgba(242, 107, 122, 0.5);
+    }
+    .status-pill.warn {
+      color: var(--amber);
+      background: rgba(226, 164, 76, 0.1);
+      border-color: rgba(226, 164, 76, 0.48);
+    }
+
+    /* =====================================================================
+       4. BUTTONS
+       ===================================================================== */
+    .btn {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 28px;
+      border-radius: var(--radius-btn);
+      font-family: var(--font-ui);
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, border-color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-gold {
+      color: #141216;
+      background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold-mid) 100%);
+      border: 1px solid var(--gold-light);
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(180deg, #f8e2ae 0%, var(--gold) 100%);
+    }
+
+    .btn-outline {
+      color: var(--ivory);
+      background: #171520;
+      border: 1px solid rgba(217, 181, 108, 0.28);
+    }
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--gold-light);
+      background: rgba(217, 181, 108, 0.1);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+      width: 100%;
+    }
+
+    /* =====================================================================
+       5. INTRO EMBLEM
+       ===================================================================== */
+    .emblem-box {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .emblem-box svg { width: 112px; height: 112px; display: block; }
+    .emblem-ring-outer {
+      transform-origin: 70px 70px;
+      animation: slowSpin 38s linear infinite;
+    }
+    .emblem-ring-mid {
+      transform-origin: 70px 70px;
+      animation: slowSpinRev 28s linear infinite;
+    }
+    @keyframes slowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes slowSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+
+    /* =====================================================================
+       6. STAGE 1: CONCENTRIC SVG LOCK
+       ===================================================================== */
+    .lock-stage {
+      width: min(300px, 82vw);
+      aspect-ratio: 1 / 1;
+      margin: 2px auto 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lock-svg { width: 100%; height: 100%; display: block; }
+
+    /* =====================================================================
+       7. STAGE 2: HiDPI 2-BEND TRACK
+       ===================================================================== */
+    .t2-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 560px;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .t2-shields {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .shield-diamond {
+      width: 11px;
+      height: 11px;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      background: var(--gold-light);
+      border: 1px solid var(--gold-mid);
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+    .shield-diamond.lost {
+      background: transparent;
+      border-color: rgba(154, 148, 166, 0.35);
+      opacity: 0.45;
+    }
+    .trace-stage {
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 560 / 310;
+      min-height: 205px;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--gold-dim);
+      background: var(--surface-inner);
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    #trace-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* =====================================================================
+       8. STAGE 3: HEXAGONS
+       ===================================================================== */
+    .hex-arena {
+      position: relative;
+      width: min(326px, 86vw);
+      aspect-ratio: 340 / 320;
+      margin: 4px auto 8px;
+      user-select: none;
+    }
+    .hex-svg { width: 100%; height: 100%; display: block; }
+    .hex-btn-group { cursor: pointer; touch-action: manipulation; }
+    .hex-btn-group.disabled { cursor: default; }
+    .hex-poly {
+      fill: #171521;
+      stroke: rgba(217, 181, 108, 0.32);
+      stroke-width: 1.6;
+      transition: fill 0.12s ease, stroke 0.12s ease;
+    }
+    .hex-btn-group:hover:not(.disabled) .hex-poly { stroke: var(--gold-light); }
+    .hex-btn-group.lit .hex-poly {
+      fill: var(--hex-active, #d9b56c);
+      stroke: var(--gold-light);
+      stroke-width: 2.2;
+    }
+    .hex-glyph {
+      fill: none;
+      stroke: rgba(244, 239, 228, 0.74);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .hex-btn-group.lit .hex-glyph { stroke: #0a090f; }
+
+    /* =====================================================================
+       9. STAGE 4: ПІД ТИСКОМ
+       ===================================================================== */
+    .streak-bar {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      margin: 2px auto 14px;
+    }
+    .streak-seg {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(244, 239, 228, 0.11);
+      transition: background-color 0.2s ease;
+    }
+    .streak-seg.filled { background: var(--emerald); }
+    .streak-seg.err { background: var(--crimson); }
+
+    .p4-prompt-box {
+      width: 100%;
+      min-height: 142px;
+      padding: 24px 18px;
+      border-radius: var(--radius-card);
+      background: var(--surface-inner);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 16px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .p4-prompt-box.ok { border-color: var(--emerald); background: rgba(47, 211, 154, 0.06); }
+    .p4-prompt-box.err { border-color: var(--crimson); background: rgba(242, 107, 122, 0.07); }
+
+    .p4-rule-text {
+      font-family: var(--font-display);
+      font-size: clamp(1.16rem, 3.8vw, 1.48rem);
+      font-weight: 700;
+      line-height: 1.32;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--ivory);
+    }
+    .p4-stim-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: #14121d;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .p4-stim-pill svg { width: 22px; height: 22px; display: block; }
+
+    .p4-btn-press {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      padding: 17px 20px;
+      border-radius: var(--radius-btn);
+      border: 1.5px solid transparent;
+      font-family: var(--font-ui);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      margin-bottom: 10px;
+      transition: transform 0.1s ease, opacity 0.14s ease;
+    }
+    .p4-btn-press:active:not(:disabled) { transform: scale(0.985); }
+    .p4-btn-press:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .p4-btn-press.c-gold {
+      background: linear-gradient(180deg, #f0d394 0%, #c9a152 100%);
+      border-color: #f8e6bd;
+      color: #141216;
+    }
+    .p4-btn-press.c-green {
+      background: linear-gradient(180deg, #56e2b1 0%, #24b07f 100%);
+      border-color: #82f0c8;
+      color: #0b1b15;
+    }
+    .p4-btn-press.c-red {
+      background: linear-gradient(180deg, #f78491 0%, #d84b5c 100%);
+      border-color: #fbadb6;
+      color: #ffffff;
+    }
+    .p4-btn-press.c-blue {
+      background: linear-gradient(180deg, #74b4fa 0%, #377ad0 100%);
+      border-color: #a2ceff;
+      color: #ffffff;
+    }
+    .p4-btn-press.c-purple {
+      background: linear-gradient(180deg, #bc96f8 0%, #804fd0 100%);
+      border-color: #d5bdfc;
+      color: #ffffff;
+    }
+
+    .p4-btn-skip {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: var(--radius-btn);
+      background: #171521;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      margin-bottom: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+    .p4-btn-skip:hover:not(:disabled) { border-color: rgba(217, 181, 108, 0.44); background: #1e1c2b; }
+    .p4-btn-skip:active:not(:disabled) { transform: scale(0.985); }
+    .p4-btn-skip:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .p4-footnote {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--muted);
+      min-height: 22px;
+    }
+    .p4-footnote.err { color: var(--crimson); font-weight: 600; }
+    .p4-footnote.ok { color: var(--emerald); font-weight: 600; }
+
+    /* =====================================================================
+       10. STAGE 5: ROLLING 1→8 NODES + CORE HOLD
+       ===================================================================== */
+    .arena-5 {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 4 / 3.4;
+      min-height: 290px;
+      max-height: 390px;
+      border-radius: var(--radius-card);
+      background: var(--surface-inner);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .t5-node {
+      appearance: none;
+      -webkit-appearance: none;
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-ui);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      background: #1a171f;
+      border: 2px solid var(--gold);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      animation: nodePop 0.14s var(--ease-out) forwards;
+    }
+    @keyframes nodePop {
+      from { transform: translate(-50%, -50%) scale(0.76); opacity: 0.45; }
+      to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .t5-node:active { transform: translate(-50%, -50%) scale(0.92); }
+    .t5-node.decoy {
+      color: var(--crimson);
+      border-color: var(--crimson);
+      background: #231217;
+      font-size: 1.25rem;
+    }
+
+    .core-wrap {
+      display: none;
+      position: relative;
+      width: 220px;
+      height: 220px;
+      align-items: center;
+      justify-content: center;
+    }
+    .core-wrap.active { display: flex; }
+    .core-svg {
+      position: absolute;
+      inset: 0;
+      width: 220px;
+      height: 220px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .core-pulse-ring {
+      position: absolute;
+      inset: 22px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(240, 211, 148, 0.45);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .core-wrap.holding .core-pulse-ring {
+      animation: corePulse 0.9s ease-out infinite;
+    }
+    @keyframes corePulse {
+      from { transform: scale(0.88); opacity: 0.65; }
+      to   { transform: scale(1.22); opacity: 0; }
+    }
+    .core-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      background: #1b1721;
+      border: 2px solid var(--gold);
+      color: var(--gold-light);
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 600;
+      line-height: 1.38;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .core-btn.holding {
+      transform: scale(0.95);
+      border-color: var(--gold-light);
+    }
+
+    /* =====================================================================
+       11. FINALE: FLAT 2D VECTOR SVG GIFT BOX + CERTIFICATE
+       ===================================================================== */
+    .gift-stage-2d {
+      width: 100%;
+      max-width: 340px;
+      margin: 4px auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gift-svg-2d {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    /* Exact left-top seam hinge at (70, 146) in SVG coordinates */
+    #lid-group-2d {
+      transform-box: view-box;
+      transform-origin: 70px 146px;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gift-svg-2d.open #lid-group-2d {
+      transform: rotate(-105deg);
+    }
+    /* Subtle static warm inner glow (strictly no fireworks/particles/rays) */
+    #box-glow-2d {
+      opacity: 0;
+      transition: opacity 0.6s ease 0.25s;
+    }
+    .gift-svg-2d.open #box-glow-2d {
+      opacity: 1;
+    }
+    /* Rising certificate card inside box clipping mask */
+    #mini-cert-2d {
+      transform: translateY(0);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.45s;
+    }
+    .gift-svg-2d.open #mini-cert-2d {
+      transform: translateY(-76px);
+    }
+
+    .cert-card {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      padding: 28px 22px 24px;
+      border-radius: var(--radius-card);
+      background: linear-gradient(180deg, #171521 0%, #0d0c13 100%);
+      border: 1px solid var(--gold);
+      outline: 1px solid rgba(240, 211, 148, 0.22);
+      outline-offset: -8px;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: transform 0.65s var(--ease-out), opacity 0.55s ease;
+    }
+    .cert-card.show { display: flex; }
+    .cert-card.visible { opacity: 1; transform: translateY(0); }
+
+    .art-svg { width: 205px; height: 205px; display: block; margin: 0 auto 10px; }
+    .art-stroke {
+      fill: none;
+      stroke: var(--ivory);
+      stroke-width: 1.35;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 900;
+      stroke-dashoffset: 900;
+    }
+    .art-stroke.gold { stroke: var(--gold-light); }
+    .cert-card.draw .art-stroke { animation: drawStroke 2.4s cubic-bezier(0.35, 0, 0.25, 1) forwards; }
+    .cert-card.draw .art-stroke.d2 { animation-delay: 0.4s; }
+    .cert-card.draw .art-stroke.d3 { animation-delay: 0.85s; }
+    .cert-card.draw .art-stroke.d4 { animation-delay: 1.25s; }
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+    .art-dots { opacity: 0; transition: opacity 0.7s ease 1.75s; }
+    .cert-card.draw .art-dots { opacity: 1; }
+
+    .cert-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.4rem, 4.4vw, 1.88rem);
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+    }
+    .cert-subtitle {
+      font-size: 0.88rem;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+    .cert-msg {
+      font-size: 0.94rem;
+      line-height: 1.6;
+      color: var(--ivory);
+      max-width: 390px;
+      margin-bottom: 14px;
+    }
+    .cert-note {
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: var(--gold-light);
+      padding: 9px 14px;
+      border-radius: var(--radius-btn);
+      border: 1px solid rgba(217, 181, 108, 0.3);
+      background: rgba(217, 181, 108, 0.07);
+      margin-bottom: 10px;
+    }
+    .cert-sender {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* =====================================================================
+       12. MODALS (SETTINGS & TIMEOUT)
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(7, 6, 11, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--radius-card);
+      padding: 24px 20px 22px;
+      text-align: left;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+    .modal-close {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid rgba(217, 181, 108, 0.28);
+      color: var(--ivory);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .modal-close:hover { border-color: var(--gold-light); }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-inner);
+      padding: 5px;
+      border-radius: var(--radius-btn);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 12px;
+    }
+    .seg-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 10px 6px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .seg-btn.active {
+      background: linear-gradient(180deg, var(--gold-light), var(--gold-mid));
+      color: #141216;
+    }
+
+    .diff-summary {
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--muted);
+      background: var(--surface-inner);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-btn);
+      padding: 11px 13px;
+      margin-bottom: 16px;
+    }
+    .diff-summary ul { padding-left: 16px; margin-top: 4px; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      color: var(--ivory);
+    }
+
+    .toggle-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: #272536;
+      position: relative;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background-color 0.2s ease;
+    }
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ivory);
+      transition: transform 0.2s ease;
+    }
+    .toggle-switch:checked { background: var(--emerald-dark); border-color: var(--emerald); }
+    .toggle-switch:checked::after { transform: translateX(20px); }
+
+    @media (max-width: 400px) {
+      .topbar { padding: 12px 10px 4px; gap: 6px; }
+      .step-dot { width: 25px; height: 25px; font-size: 0.7rem; }
+      .icon-btn { width: 34px; height: 34px; }
+      .t5-node { width: 52px; height: 52px; font-size: 1.08rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="edge-flash" class="edge-flash" aria-hidden="true"></div>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <nav class="stepper" aria-label="Прогрес випробувань">
+      <div class="step-dot" data-s="1">1</div><div class="step-line" data-l="1"></div>
+      <div class="step-dot" data-s="2">2</div><div class="step-line" data-l="2"></div>
+      <div class="step-dot" data-s="3">3</div><div class="step-line" data-l="3"></div>
+      <div class="step-dot" data-s="4">4</div><div class="step-line" data-l="4"></div>
+      <div class="step-dot" data-s="5">5</div>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Налаштування">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <button id="audio-btn" class="icon-btn" type="button" aria-label="Перемкнути звук">
+        <svg id="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        </svg>
+        <svg id="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- ==================== INTRO ==================== -->
+    <section id="screen-intro" class="screen active">
+      <div class="card">
+        <div class="emblem-box" aria-hidden="true">
+          <svg viewBox="0 0 140 140" fill="none" shape-rendering="geometricPrecision">
+            <g class="emblem-ring-outer">
+              <circle cx="70" cy="70" r="60" stroke="#d9b56c" stroke-width="1" stroke-dasharray="2 6" />
+              <circle cx="70" cy="10" r="2.2" fill="#f0d394" />
+              <circle cx="70" cy="130" r="2.2" fill="#f0d394" />
+            </g>
+            <g class="emblem-ring-mid">
+              <circle cx="70" cy="70" r="46" stroke="#f0d394" stroke-width="1.1" />
+              <line x1="70" y1="20" x2="70" y2="30" stroke="#d9b56c" stroke-width="1.3" />
+              <line x1="70" y1="110" x2="70" y2="120" stroke="#d9b56c" stroke-width="1.3" />
+              <line x1="20" y1="70" x2="30" y2="70" stroke="#d9b56c" stroke-width="1.3" />
+              <line x1="110" y1="70" x2="120" y2="70" stroke="#d9b56c" stroke-width="1.3" />
+            </g>
+            <polygon points="70,40 100,70 70,100 40,70" stroke="#d9b56c" stroke-width="1.2" />
+            <circle cx="70" cy="64" r="7.5" stroke="#f0d394" stroke-width="1.5" />
+            <path d="M70 71.5 V84" stroke="#f0d394" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="eyebrow">Секретне випробування</div>
+        <h1 class="hero-title">Секретний рівень</h1>
+        <div class="hairline"></div>
+        <p class="hero-sub">Попереду 5 випробувань під тиском часу. Пройди їх усі, щоб відкрити прихований подарунок.</p>
+        <button id="intro-diff-pill" class="diff-pill-trigger" type="button">
+          <span id="intro-diff-text">Складність: Нормально</span> ⚙
+        </button>
+        <button id="btn-start" class="btn btn-gold" type="button">Почати</button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 1: ТРИ КІЛЬЦЯ ЗАМКА ==================== -->
+    <section id="screen-t1" class="screen">
+      <div class="card" id="card-t1">
+        <div class="trial-meta">
+          <span>ЕТАП 01 / 05</span>
+          <span class="timer-text" id="t1-timer">26.0c</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="t1-bar"></div></div>
+        <h2 class="trial-title">Три кільця замка</h2>
+        <p class="trial-desc">Зупини кожне кільце, коли яскрава дуга збігається з верхньою міткою. Якщо промахнешся — дуга зміститься.</p>
+        <div class="status-pill" id="t1-status">Кільце: 1 / 3</div>
+
+        <div class="lock-stage" id="t1-stage" aria-label="Концентричний замок">
+          <svg class="lock-svg" viewBox="0 0 320 320" shape-rendering="geometricPrecision">
+            <defs>
+              <linearGradient id="g-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f0d394" />
+                <stop offset="55%" stop-color="#d9b56c" />
+                <stop offset="100%" stop-color="#b58d3d" />
+              </linearGradient>
+              <linearGradient id="g-ok" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#56e2b1" />
+                <stop offset="100%" stop-color="#1ea878" />
+              </linearGradient>
+              <linearGradient id="g-err" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f78491" />
+                <stop offset="100%" stop-color="#d24b5b" />
+              </linearGradient>
+            </defs>
+            <circle cx="160" cy="160" r="146" fill="#0a090f" stroke="rgba(217,181,108,0.22)" stroke-width="1" />
+            <line x1="160" y1="14" x2="160" y2="306" stroke="rgba(217,181,108,0.06)" stroke-width="1" />
+            <line x1="14" y1="160" x2="306" y2="160" stroke="rgba(217,181,108,0.06)" stroke-width="1" />
+
+            <g id="ring-g-0"></g>
+            <g id="ring-g-1"></g>
+            <g id="ring-g-2"></g>
+
+            <circle cx="160" cy="160" r="28" fill="#13111a" stroke="rgba(217,181,108,0.34)" stroke-width="1.2" />
+            <polygon points="160,144 174,160 160,176 146,160" fill="none" stroke="url(#g-gold)" stroke-width="1.4" />
+            <circle cx="160" cy="160" r="3" fill="#f0d394" />
+            <polygon id="lock-needle" points="160,26 152,8 168,8" fill="#f0d394" stroke="#0b0a10" stroke-width="1" />
+          </svg>
+        </div>
+
+        <button id="t1-btn" class="btn btn-gold" type="button" style="width:100%;max-width:300px;">ЗАФІКСУВАТИ</button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 2: ТВЕРДА РУКА ==================== -->
+    <section id="screen-t2" class="screen">
+      <div class="card" id="card-t2">
+        <div class="trial-meta">
+          <span>ЕТАП 02 / 05</span>
+          <span class="timer-text" id="t2-timer">26.0c</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="t2-bar"></div></div>
+        <h2 class="trial-title">Тверда рука</h2>
+        <p class="trial-desc">Проведи золоту сферу від «А» до «Б». Можеш відпустити палець у будь-який момент і продовжити з того ж місця.</p>
+
+        <div class="t2-hud">
+          <span style="color:var(--gold-light);font-weight:700;font-variant-numeric:tabular-nums;" id="t2-pct">0%</span>
+          <span class="t2-shields" id="t2-shields" aria-label="Заряди щита"></span>
+        </div>
+
+        <div class="status-pill" id="t2-status">Торкнись «А», щоб почати</div>
+
+        <div class="trace-stage">
+          <canvas id="trace-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 3: ІМПУЛЬС ПАМ’ЯТІ ==================== -->
+    <section id="screen-t3" class="screen">
+      <div class="card" id="card-t3">
+        <div class="trial-meta">
+          <span>ЕТАП 03 / 05</span>
+          <span class="timer-text" id="t3-round">Раунд 1 / 3</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="t3-bar" style="transform:scaleX(0);"></div></div>
+        <h2 class="trial-title">Імпульс пам’яті</h2>
+        <p class="trial-desc">Запам’ятай послідовність спалахів та повтори її у тому ж порядку.</p>
+        <div class="status-pill" id="t3-status">Запам’ятовуй…</div>
+
+        <div class="hex-arena">
+          <svg id="hex-svg" class="hex-svg" viewBox="0 0 340 320" shape-rendering="geometricPrecision"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 4: ПІД ТИСКОМ ==================== -->
+    <section id="screen-t4" class="screen">
+      <div class="card" id="card-t4">
+        <div class="trial-meta">
+          <span>ЕТАП 04 / 05</span>
+          <span class="timer-text" id="t4-timer">3.5c</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="t4-bar"></div></div>
+        <h2 class="trial-title">Під тиском</h2>
+        <div class="streak-bar" id="p4-streak"></div>
+        <div class="status-pill" id="t4-status">Серія без помилок: 0 / 10</div>
+
+        <div class="p4-prompt-box" id="p4-prompt-box">
+          <div class="p4-rule-text" id="p4-rule-text">НАТИСНИ, ЯКЩО КНОПКА ЗЕЛЕНА</div>
+          <div class="p4-stim-pill" id="p4-stim-pill" style="display:none;"></div>
+        </div>
+
+        <button id="p4-press-btn" class="p4-btn-press c-green" type="button">НАТИСНУТИ</button>
+        <button id="p4-skip-btn" class="p4-btn-skip" type="button">ПРОПУСТИТИ</button>
+        <div class="p4-footnote" id="p4-footnote">Таймер збігає → автоматичний пропуск (без штрафу, якщо потрібно було пропустити).</div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 5: ФІНАЛЬНИЙ НАТИСК ==================== -->
+    <section id="screen-t5" class="screen">
+      <div class="card" id="card-t5">
+        <div class="trial-meta">
+          <span>ЕТАП 05 / 05</span>
+          <span class="timer-text" id="t5-timer">21.0c</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="t5-bar"></div></div>
+        <h2 class="trial-title">Фінальний натиск</h2>
+        <p class="trial-desc" id="t5-desc">Натискай золоті вузли строго по порядку <strong>1 → 8</strong>, уникаючи червоних пасток <strong>×</strong>.</p>
+        <div class="status-pill" id="t5-status">Вузол: 1 / 8</div>
+
+        <div class="arena-5" id="t5-arena">
+          <div class="core-wrap" id="t5-core-wrap">
+            <div class="core-pulse-ring"></div>
+            <svg class="core-svg" viewBox="0 0 220 220" shape-rendering="geometricPrecision">
+              <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(244,239,228,0.12)" stroke-width="7" />
+              <circle id="t5-core-arc" cx="110" cy="110" r="96" fill="none" stroke="#f0d394" stroke-width="7" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="603.19" />
+            </svg>
+            <button id="t5-core-btn" class="core-btn" type="button">Утримуй<br />ядро</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRANSITION ==================== -->
+    <section id="screen-trans" class="screen">
+      <div class="card">
+        <div class="eyebrow">Етап пройдено</div>
+        <h2 class="hero-title" id="trans-title" style="font-size:clamp(1.6rem,4.5vw,2.2rem);">Відмінно</h2>
+        <div class="hairline"></div>
+        <p class="hero-sub" id="trans-sub" style="margin-bottom:22px;">Попереду наступне випробування.</p>
+        <button id="btn-next" class="btn btn-gold" type="button">Продовжити</button>
+      </div>
+    </section>
+
+    <!-- ==================== FINALE: 2D SVG GIFT BOX ==================== -->
+    <section id="screen-gift" class="screen">
+      <div class="card">
+        <div id="gift-header">
+          <div class="eyebrow">Усі 5 випробувань пройдено</div>
+          <h2 class="hero-title" style="font-size:clamp(1.6rem,4.6vw,2.25rem);">Сховище розблоковано</h2>
+          <p class="hero-sub" style="margin-bottom:10px;">Натисни кнопку нижче, щоб відкрити прихований сюрприз.</p>
+        </div>
+
+        <div class="gift-stage-2d" id="gift-stage-2d">
+          <svg id="gift-svg-2d" class="gift-svg-2d" viewBox="0 0 320 265" shape-rendering="geometricPrecision" aria-label="Подарункова коробка">
+            <defs>
+              <linearGradient id="box-body-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#1f1c2b" />
+                <stop offset="100%" stop-color="#12101a" />
+              </linearGradient>
+              <linearGradient id="box-lid-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#272336" />
+                <stop offset="100%" stop-color="#181523" />
+              </linearGradient>
+              <linearGradient id="ribbon-gold" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#c9a152" />
+                <stop offset="50%" stop-color="#f0d394" />
+                <stop offset="100%" stop-color="#c9a152" />
+              </linearGradient>
+              <linearGradient id="inner-warm-glow" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="rgba(240, 211, 148, 0.28)" />
+                <stop offset="100%" stop-color="rgba(240, 211, 148, 0)" />
+              </linearGradient>
+              <!-- Clips certificate so bottom stays cleanly inside the box opening -->
+              <clipPath id="cert-rise-clip">
+                <rect x="78" y="18" width="164" height="130" />
+              </clipPath>
+            </defs>
+
+            <!-- Ground line / subtle base shadow -->
+            <rect x="64" y="242" width="192" height="5" rx="2.5" fill="rgba(0,0,0,0.42)" />
+
+            <!-- Dark velvet interior behind rising card -->
+            <rect x="76" y="146" width="168" height="16" fill="#0d0b12" stroke="#d9b56c" stroke-width="1" />
+
+            <!-- Subtle static warm glow inside open rim (no particles/rays) -->
+            <rect id="box-glow-2d" x="78" y="96" width="164" height="50" fill="url(#inner-warm-glow)" />
+
+            <!-- Rising mini certificate card -->
+            <g clip-path="url(#cert-rise-clip)">
+              <g id="mini-cert-2d">
+                <rect x="102" y="138" width="116" height="84" rx="8" fill="#f4efe4" stroke="#c9a152" stroke-width="2" />
+                <rect x="108" y="144" width="104" height="72" rx="5" fill="none" stroke="rgba(201,161,82,0.5)" stroke-width="1" />
+                <circle cx="160" cy="176" r="14" fill="none" stroke="#c9a152" stroke-width="1.3" />
+                <path d="M160 166 L162.5 173 L170 175.5 L162.5 178 L160 185 L157.5 178 L150 175.5 L157.5 173 Z" fill="#c9a152" />
+                <line x1="130" y1="201" x2="190" y2="201" stroke="#c9a152" stroke-width="1.2" stroke-linecap="round" />
+              </g>
+            </g>
+
+            <!-- Box Body (front-facing 2D) -->
+            <rect x="76" y="146" width="168" height="96" rx="4" fill="url(#box-body-grad)" stroke="#d9b56c" stroke-width="1.8" />
+            <!-- Vertical gold satin ribbon on body -->
+            <rect x="148" y="147" width="24" height="94" fill="url(#ribbon-gold)" />
+            <!-- Crisp top seam lip -->
+            <line x1="76" y1="146" x2="244" y2="146" stroke="#f0d394" stroke-width="1.6" />
+
+            <!-- Hinged 2D Lid Group (anchored mathematically at exact left-top corner 70,146) -->
+            <g id="lid-group-2d">
+              <!-- Flat symmetric 2D ribbon bow -->
+              <path d="M160 116 C146 92, 118 96, 124 113 C128 121, 149 120, 160 116 Z" fill="#181523" stroke="#f0d394" stroke-width="2" stroke-linejoin="round" />
+              <path d="M160 116 C174 92, 202 96, 196 113 C192 121, 171 120, 160 116 Z" fill="#181523" stroke="#f0d394" stroke-width="2" stroke-linejoin="round" />
+              <circle cx="160" cy="116" r="7.5" fill="#f0d394" stroke="#c9a152" stroke-width="1.5" />
+
+              <!-- Lid body (slightly wider than box body, resting cleanly on y=146) -->
+              <rect x="70" y="118" width="180" height="28" rx="4" fill="url(#box-lid-grad)" stroke="#d9b56c" stroke-width="1.8" />
+              <!-- Vertical ribbon band on lid -->
+              <rect x="148" y="119" width="24" height="26" fill="url(#ribbon-gold)" />
+              <!-- Hinge dot accent at exact pivot corner -->
+              <circle cx="70" cy="146" r="2.2" fill="#f0d394" />
+            </g>
+          </svg>
+        </div>
+
+        <button id="btn-open-gift" class="btn btn-gold" type="button" style="min-width:220px;">Отримати приз</button>
+
+        <div class="cert-card" id="cert-card">
+          <svg class="art-svg" viewBox="0 0 220 220" shape-rendering="geometricPrecision" aria-label="Мінімалістична лінійна ілюстрація">
+            <circle class="art-stroke gold" cx="110" cy="110" r="84" />
+            <circle class="art-stroke gold d2" cx="110" cy="110" r="76" stroke-dasharray="2 6" />
+            <line class="art-stroke gold" x1="110" y1="14" x2="110" y2="206" />
+            <path class="art-stroke" d="M126,48 A58,58 0 1,0 144,158 A44,44 0 1,1 126,48 Z" />
+            <path class="art-stroke d2" d="M76,174 C92,140 110,112 142,66" />
+            <path class="art-stroke d3" d="M90,146 C74,140 68,128 72,120 C82,124 88,136 90,146 Z" />
+            <path class="art-stroke d3" d="M100,128 C116,126 124,118 124,110 C112,112 104,120 100,128 Z" />
+            <path class="art-stroke d3" d="M110,110 C96,102 92,90 96,82 C106,88 110,98 110,110 Z" />
+            <path class="art-stroke d4" d="M122,94 C138,92 148,84 148,76 C136,78 128,86 122,94 Z" />
+            <path class="art-stroke gold d4" d="M162,54 L164.5,63 L173,65.5 L164.5,68 L162,77 L159.5,68 L151,65.5 L159.5,63 Z" />
+            <g class="art-dots" fill="#f0d394">
+              <circle cx="110" cy="24" r="1.8" />
+              <circle cx="110" cy="196" r="1.8" />
+              <circle cx="152" cy="112" r="1.3" />
+              <circle cx="160" cy="126" r="1.1" />
+              <circle cx="60" cy="148" r="1.2" />
+              <circle cx="110" cy="110" r="2" />
+            </g>
+          </svg>
+          <div class="eyebrow" id="gift-eyebrow"></div>
+          <h3 class="cert-title" id="gift-title"></h3>
+          <div class="cert-subtitle" id="gift-subtitle"></div>
+          <div class="hairline"></div>
+          <p class="cert-msg" id="gift-msg"></p>
+          <div class="cert-note" id="gift-note"></div>
+          <div class="cert-sender" id="gift-sender"></div>
+          <div class="btn-row">
+            <button id="btn-replay-gift" class="btn btn-gold" type="button">Повторити відкриття</button>
+            <button id="btn-restart-all" class="btn btn-outline" type="button">Пройти квест заново</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="settings-title">Налаштування</h3>
+        <button id="settings-close" class="modal-close" type="button" aria-label="Закрити">×</button>
+      </div>
+      <div style="font-size:0.84rem;color:var(--muted);margin-bottom:8px;">Рівень складності</div>
+      <div class="seg-group" id="diff-seg">
+        <button class="seg-btn" data-d="easy" type="button">Легко</button>
+        <button class="seg-btn" data-d="normal" type="button">Нормально</button>
+        <button class="seg-btn" data-d="hard" type="button">Складно</button>
+      </div>
+      <div class="diff-summary" id="diff-summary"></div>
+      <div class="setting-row">
+        <span>Звукові ефекти</span>
+        <input id="settings-sound-toggle" class="toggle-switch" type="checkbox" checked />
+      </div>
+      <button id="settings-restart-stage" class="btn btn-gold" type="button" style="width:100%;display:none;">Перезапустити поточний етап</button>
+    </div>
+  </div>
+
+  <!-- ==================== TIMEOUT MODAL ==================== -->
+  <div id="timeout-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center;">
+      <div class="eyebrow" style="color:var(--crimson);">Час вичерпано</div>
+      <h3 class="modal-title" style="margin-bottom:8px;">Спробуй ще раз</h3>
+      <p id="timeout-msg" style="font-size:0.9rem;color:var(--muted);margin-bottom:18px;line-height:1.5;">Час на цей етап вийшов, але ти можеш повторити його з поточною складністю.</p>
+      <button id="timeout-retry-btn" class="btn btn-gold" type="button" style="width:100%;">Спробувати ще раз</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       КОНФІГУРАЦІЯ ПОДАРУНКА
+       ===================================================================== */
+    const GIFT_CONFIG = {
+      eyebrow: "Секретний рівень розблоковано",
+      title: "Сертифікат на татуювання",
+      subtitle: "Твоя ідея. Твій стиль. Твій момент.",
+      message: "Ти пройшла всі 5 випробувань під тиском і довела, що тримаєш себе в руках навіть коли час спливає. Тож час обрати щось справді особливе, що залишиться з тобою назавжди.",
+      sender: "З теплом — твій подарунок",
+      note: "Обирай майстра, ескіз та зручний день — усе інше я беру на себе."
+    };
+
+    /* =====================================================================
+       DIFFICULTY PROFILES (persisted in localStorage)
+       ===================================================================== */
+    const DIFF_PROFILES = {
+      easy: {
+        label: "Легко",
+        summary: "Ширші допуски, більше часу, спокійніший ритм.",
+        bullets: ["Етап 1: 34с, штраф -0.5с", "Етап 2: 36с, 4 щити, ширший коридор", "Етап 3: послідовності 3 → 4", "Етап 4: серія 8, більше часу", "Етап 5: 28с, 1 пастка ×, ядро 1.8с"],
+        s1: { timer: 34, tol: [30, 24, 20], spd: [66, -94, 120], penalty: 0.5 },
+        s2: { timer: 36, shields: 4, halfW: 30 },
+        s3: { seqs: [3, 4], flash: 600, gap: 760 },
+        s4: { goal: 8, tStart: 4.4, tEnd: 3.5, allowDoubleNeg: false },
+        s5: { timer: 28, traps: 1, penalty: 1.0, hold: 1.8 }
+      },
+      normal: {
+        label: "Нормально",
+        summary: "Збалансована напруга й чесний виклик.",
+        bullets: ["Етап 1: 26с, штраф -1.2с", "Етап 2: 26с, 3 щити", "Етап 3: послідовності 3 → 4 → 5", "Етап 4: серія 10, темп 3.8с → 2.7с", "Етап 5: 21с, 2 пастки ×, ядро 2.4с"],
+        s1: { timer: 26, tol: [24, 18, 14], spd: [92, -126, 160], penalty: 1.2 },
+        s2: { timer: 26, shields: 3, halfW: 24 },
+        s3: { seqs: [3, 4, 5], flash: 450, gap: 600 },
+        s4: { goal: 10, tStart: 3.8, tEnd: 2.7, allowDoubleNeg: true },
+        s5: { timer: 21, traps: 2, penalty: 1.8, hold: 2.4 }
+      },
+      hard: {
+        label: "Складно",
+        summary: "Жорсткіші таймери, вужчі зони, більше пасток і хитрих правил.",
+        bullets: ["Етап 1: 20с, штраф -2.0с", "Етап 2: 20с, 2 щити, вужчий коридор", "Етап 3: послідовності 4 → 5 → 6", "Етап 4: серія 12, темп 3.0с → 2.0с", "Етап 5: 16с, 3 пастки ×, ядро 2.9с"],
+        s1: { timer: 20, tol: [18, 13, 10], spd: [118, -162, 206], penalty: 2.0 },
+        s2: { timer: 20, shields: 2, halfW: 19 },
+        s3: { seqs: [4, 5, 6], flash: 330, gap: 470 },
+        s4: { goal: 12, tStart: 3.0, tEnd: 2.0, allowDoubleNeg: true },
+        s5: { timer: 16, traps: 3, penalty: 2.5, hold: 2.9 }
+      }
+    };
+
+    let currentDiff = "normal";
+    try {
+      const saved = localStorage.getItem("quest_difficulty");
+      if (saved && DIFF_PROFILES[saved]) currentDiff = saved;
+    } catch (_) {}
+    const D = () => DIFF_PROFILES[currentDiff];
+
+    /* =====================================================================
+       HiDPI CANVAS HELPER (used only by Stage 2 track canvas)
+       ===================================================================== */
+    function resizeHiDPICanvas(canvas, ctx) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h, dpr };
+    }
+
+    /* =====================================================================
+       WEB AUDIO ENGINE
+       ===================================================================== */
+    const Sound = {
+      ctx: null,
+      muted: false,
+      droneOsc: null,
+      droneGain: null,
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+      },
+      tone(freq, dur = 0.12, type = "sine", vol = 0.07) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0008, this.ctx.currentTime + dur);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start();
+        o.stop(this.ctx.currentTime + dur);
+      },
+      click() { this.tone(540, 0.05, "triangle", 0.05); },
+      tick()  { this.tone(480, 0.025, "sine", 0.024); },
+      lock()  { this.tone(660, 0.1, "sine", 0.075); setTimeout(() => this.tone(990, 0.14, "sine", 0.055), 55); },
+      err()   { this.tone(175, 0.19, "sawtooth", 0.06); },
+      win()   { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.28, "triangle", 0.06), i * 75)); },
+      reveal() {
+        this.tone(261.6, 0.24, "triangle", 0.065);
+        setTimeout(() => [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.85, "sine", 0.045), i * 95)), 200);
+      },
+      updateDrone(active, progress) {
+        if (this.muted || !active) {
+          if (this.droneGain && this.ctx) this.droneGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+          return;
+        }
+        this.unlock();
+        if (!this.ctx) return;
+        if (!this.droneOsc) {
+          this.droneOsc = this.ctx.createOscillator();
+          this.droneGain = this.ctx.createGain();
+          this.droneOsc.type = "triangle";
+          this.droneOsc.frequency.value = 180;
+          this.droneGain.gain.value = 0.0001;
+          this.droneOsc.connect(this.droneGain);
+          this.droneGain.connect(this.ctx.destination);
+          this.droneOsc.start();
+        }
+        this.droneOsc.frequency.setTargetAtTime(180 + progress * 280, this.ctx.currentTime, 0.04);
+        this.droneGain.gain.setTargetAtTime(0.045, this.ctx.currentTime, 0.05);
+      }
+    };
+
+    function syncAudioUI() {
+      document.getElementById("audio-btn").classList.toggle("muted", Sound.muted);
+      document.getElementById("ic-on").style.display = Sound.muted ? "none" : "block";
+      document.getElementById("ic-off").style.display = Sound.muted ? "block" : "none";
+      document.getElementById("settings-sound-toggle").checked = !Sound.muted;
+    }
+
+    document.getElementById("audio-btn").addEventListener("click", () => {
+      Sound.muted = !Sound.muted;
+      if (Sound.muted) Sound.updateDrone(false, 0);
+      syncAudioUI();
+      if (!Sound.muted) Sound.click();
+    });
+    document.getElementById("settings-sound-toggle").addEventListener("change", (e) => {
+      Sound.muted = !e.target.checked;
+      if (Sound.muted) Sound.updateDrone(false, 0);
+      syncAudioUI();
+      if (!Sound.muted) Sound.click();
+    });
+
+    /* =====================================================================
+       APP STATE, MODALS & HELPERS
+       ===================================================================== */
+    const state = { screen: "intro", activeStage: 0, timers: [], rafs: [] };
+
+    function clearTimers() {
+      Sound.updateDrone(false, 0);
+      for (const id of state.timers) { clearTimeout(id); clearInterval(id); }
+      for (const id of state.rafs) cancelAnimationFrame(id);
+      state.timers = [];
+      state.rafs = [];
+    }
+
+    function showScreen(name) {
+      state.screen = name;
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById("screen-" + name).classList.add("active");
+    }
+
+    function setStepper(doneCount, activeStep) {
+      document.querySelectorAll(".step-dot").forEach(dot => {
+        const s = Number(dot.dataset.s);
+        dot.classList.toggle("done", s <= doneCount);
+        dot.classList.toggle("active", s === activeStep);
+        dot.textContent = s <= doneCount ? "✓" : String(s);
+      });
+      document.querySelectorAll(".step-line").forEach(line => {
+        line.classList.toggle("done", Number(line.dataset.l) <= doneCount);
+      });
+    }
+
+    function edgeFlash(type) {
+      const el = document.getElementById("edge-flash");
+      el.className = "edge-flash " + type;
+      setTimeout(() => { el.className = "edge-flash"; }, 200);
+    }
+
+    function shake(id) {
+      const c = document.getElementById(id);
+      c.classList.remove("shake");
+      void c.offsetWidth;
+      c.classList.add("shake");
+    }
+
+    function startStageByNum(num) {
+      state.activeStage = num;
+      if (num === 1) startTrial1();
+      else if (num === 2) startTrial2();
+      else if (num === 3) startTrial3();
+      else if (num === 4) startTrial4();
+      else if (num === 5) startTrial5();
+    }
+
+    function showTimeoutModal(stageNum, msg) {
+      clearTimers();
+      Sound.err();
+      document.getElementById("timeout-msg").textContent = msg;
+      const modal = document.getElementById("timeout-modal");
+      modal.classList.add("open");
+      document.getElementById("timeout-retry-btn").onclick = () => {
+        modal.classList.remove("open");
+        Sound.click();
+        startStageByNum(stageNum);
+      };
+    }
+
+    function passTrial(num) {
+      clearTimers();
+      Sound.win();
+      edgeFlash("ok");
+      setStepper(num, 0);
+      if (num >= 5) { state.activeStage = 0; openGiftScreen(); return; }
+      const next = num + 1;
+      document.getElementById("trans-title").textContent = `Етап ${num} пройдено`;
+      document.getElementById("trans-sub").textContent = `Попереду випробування ${next} із 5. Тримай темп!`;
+      document.getElementById("btn-next").onclick = () => { Sound.click(); startStageByNum(next); };
+      showScreen("trans");
+    }
+
+    /* Settings Modal */
+    function renderSettingsUI() {
+      const prof = D();
+      document.getElementById("intro-diff-text").textContent = `Складність: ${prof.label}`;
+      document.querySelectorAll("#diff-seg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.d === currentDiff));
+      document.getElementById("diff-summary").innerHTML =
+        `<div>${prof.summary}</div><ul>${prof.bullets.map(t => `<li>${t}</li>`).join("")}</ul>`;
+      const restartBtn = document.getElementById("settings-restart-stage");
+      const midStage = ["t1", "t2", "t3", "t4", "t5"].includes(state.screen);
+      restartBtn.style.display = midStage ? "inline-flex" : "none";
+    }
+
+    function openSettings() {
+      renderSettingsUI();
+      document.getElementById("settings-modal").classList.add("open");
+    }
+    function closeSettings() {
+      document.getElementById("settings-modal").classList.remove("open");
+    }
+
+    document.getElementById("settings-btn").addEventListener("click", openSettings);
+    document.getElementById("intro-diff-pill").addEventListener("click", openSettings);
+    document.getElementById("settings-close").addEventListener("click", closeSettings);
+    document.getElementById("settings-modal").addEventListener("click", (e) => {
+      if (e.target.id === "settings-modal") closeSettings();
+    });
+    document.getElementById("diff-seg").addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      currentDiff = btn.dataset.d;
+      try { localStorage.setItem("quest_difficulty", currentDiff); } catch (_) {}
+      Sound.click();
+      renderSettingsUI();
+    });
+    document.getElementById("settings-restart-stage").addEventListener("click", () => {
+      closeSettings();
+      if (state.activeStage >= 1 && state.activeStage <= 5) startStageByNum(state.activeStage);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSettings();
+    });
+
+    document.getElementById("btn-start").addEventListener("click", () => {
+      Sound.unlock(); Sound.click();
+      startStageByNum(1);
+    });
+
+    /* =====================================================================
+       STAGE 1: ТРИ КІЛЬЦЯ ЗАМКА (PURE SVG, RANDOM JUMP ON MISS)
+       ===================================================================== */
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    function polarArcPath(cx, cy, r, startDeg, endDeg) {
+      const rad = d => ((d - 90) * Math.PI) / 180;
+      const sx = cx + r * Math.cos(rad(startDeg));
+      const sy = cy + r * Math.sin(rad(startDeg));
+      const ex = cx + r * Math.cos(rad(endDeg));
+      const ey = cy + r * Math.sin(rad(endDeg));
+      const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+      return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+    }
+
+    const t1 = { active: false, idx: 0, time: 26, max: 26, last: 0, rings: [] };
+
+    function angDist(a, b) {
+      const d = ((a - b + 540) % 360) - 180;
+      return Math.abs(d);
+    }
+
+    function randomJumpAngle(prevAngle) {
+      for (let i = 0; i < 60; i++) {
+        const cand = 70 + Math.random() * 220;
+        if (angDist(cand, prevAngle) >= 60) return cand;
+      }
+      return (prevAngle + 145) % 360;
+    }
+
+    function buildT1Rings() {
+      const cfg = D().s1;
+      const radii = [124, 92, 60];
+      t1.rings = radii.map((r, i) => {
+        const tol = cfg.tol[i];
+        const speed = cfg.spd[i];
+        const g = document.getElementById("ring-g-" + i);
+        g.innerHTML = "";
+        g.appendChild(svgEl("circle", { cx: 160, cy: 160, r, fill: "none", stroke: "rgba(244,239,228,0.12)", "stroke-width": 8.5 }));
+        for (let a = 0; a < 360; a += 15) {
+          const rad = ((a - 90) * Math.PI) / 180;
+          const r1 = r - 10, r2 = r - (a % 45 === 0 ? 4.5 : 7);
+          g.appendChild(svgEl("line", {
+            x1: (160 + r1 * Math.cos(rad)).toFixed(2),
+            y1: (160 + r1 * Math.sin(rad)).toFixed(2),
+            x2: (160 + r2 * Math.cos(rad)).toFixed(2),
+            y2: (160 + r2 * Math.sin(rad)).toFixed(2),
+            stroke: "rgba(217,181,108,0.28)",
+            "stroke-width": a % 45 === 0 ? 1.2 : 0.7
+          }));
+        }
+        const gate = svgEl("path", {
+          d: polarArcPath(160, 160, r, -tol, tol),
+          fill: "none",
+          stroke: "url(#g-gold)",
+          "stroke-width": 9.5,
+          "stroke-linecap": "round"
+        });
+        g.appendChild(gate);
+        const startAngle = 70 + Math.random() * 220;
+        g.setAttribute("transform", `rotate(${startAngle.toFixed(2)} 160 160)`);
+        return { r, tol, speed, g, gate, angle: startAngle, locked: false };
+      });
+    }
+
+    function startTrial1() {
+      clearTimers();
+      setStepper(0, 1);
+      showScreen("t1");
+      const cfg = D().s1;
+      buildT1Rings();
+      t1.idx = 0; t1.active = true; t1.time = cfg.timer; t1.max = cfg.timer; t1.last = performance.now();
+      document.getElementById("t1-timer").textContent = t1.time.toFixed(1) + "c";
+      document.getElementById("t1-timer").classList.remove("danger");
+      document.getElementById("t1-bar").style.transform = "scaleX(1)";
+      document.getElementById("t1-bar").classList.remove("danger");
+      document.getElementById("t1-status").className = "status-pill";
+      document.getElementById("t1-status").textContent = "Кільце: 1 / 3";
+      document.getElementById("lock-needle").setAttribute("fill", "#f0d394");
+
+      document.getElementById("t1-btn").onclick = tryLockRing;
+      document.getElementById("t1-stage").onclick = tryLockRing;
+
+      function loop(now) {
+        if (!t1.active) return;
+        const dt = Math.min(0.05, (now - t1.last) / 1000);
+        t1.last = now;
+        t1.time -= dt;
+        if (t1.time <= 0) {
+          t1.active = false;
+          showTimeoutModal(1, "Час на розблокування трьох кілець вийшов.");
+          return;
+        }
+        const ratio = t1.time / t1.max;
+        document.getElementById("t1-timer").textContent = t1.time.toFixed(1) + "c";
+        document.getElementById("t1-timer").classList.toggle("danger", ratio < 0.28);
+        document.getElementById("t1-bar").style.transform = `scaleX(${ratio})`;
+        document.getElementById("t1-bar").classList.toggle("danger", ratio < 0.28);
+
+        for (const r of t1.rings) {
+          if (!r.locked) {
+            r.angle = (r.angle + r.speed * dt + 360) % 360;
+            r.g.setAttribute("transform", `rotate(${r.angle.toFixed(2)} 160 160)`);
+          }
+        }
+        state.rafs.push(requestAnimationFrame(loop));
+      }
+      state.rafs.push(requestAnimationFrame(loop));
+    }
+
+    function tryLockRing() {
+      if (!t1.active || state.screen !== "t1") return;
+      Sound.unlock();
+      const ring = t1.rings[t1.idx];
+      if (!ring) return;
+      const diff = ((ring.angle + 180) % 360) - 180;
+      const st = document.getElementById("t1-status");
+      if (Math.abs(diff) <= ring.tol + 2.5) {
+        ring.locked = true;
+        ring.angle = 0;
+        ring.g.setAttribute("transform", "rotate(0 160 160)");
+        ring.gate.setAttribute("stroke", "url(#g-ok)");
+        Sound.lock();
+        t1.idx++;
+        if (t1.idx >= 3) {
+          t1.active = false;
+          st.className = "status-pill ok";
+          st.textContent = "Усі 3 кільця зафіксовано!";
+          state.timers.push(setTimeout(() => passTrial(1), 380));
+        } else {
+          st.className = "status-pill ok";
+          st.textContent = `Кільце: ${t1.idx + 1} / 3`;
+        }
+      } else {
+        ring.angle = randomJumpAngle(ring.angle);
+        ring.g.setAttribute("transform", `rotate(${ring.angle.toFixed(2)} 160 160)`);
+        ring.gate.setAttribute("stroke", "url(#g-err)");
+        document.getElementById("lock-needle").setAttribute("fill", "#f26b7a");
+        t1.time = Math.max(0.2, t1.time - D().s1.penalty);
+        Sound.err(); edgeFlash("err"); shake("card-t1");
+        st.className = "status-pill err";
+        st.textContent = `Невчасно — дуга змістилася! (-${D().s1.penalty}с)`;
+        state.timers.push(setTimeout(() => {
+          if (!ring.locked) ring.gate.setAttribute("stroke", "url(#g-gold)");
+          document.getElementById("lock-needle").setAttribute("fill", "#f0d394");
+        }, 260));
+      }
+    }
+
+    /* =====================================================================
+       STAGE 2: ТВЕРДА РУКА (HiDPI, 2 BENDS, PAUSE & RESUME)
+       ===================================================================== */
+    const T2_LW = 560, T2_LH = 310, T2_ORB_R = 9, T2_GRAB_R = 42, T2_STEP_CLAMP = 42;
+    const t2 = {
+      active: false, started: false, isHolding: false, shields: 3, halfW: 24,
+      time: 26, maxTime: 26, lastTs: 0, clock: 0, protectUntil: 0, pulseBoost: 0,
+      currentS: 0, totalLen: 0, samples: [], orb: { x: 65, y: 240 }, lastSafe: { x: 65, y: 240, s: 0 }
+    };
+
+    function buildT2Track() {
+      const raw = [];
+      const pushLine = (x1, y1, x2, y2, n) => {
+        for (let i = 0; i < n; i++) { const t = i / n; raw.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t }); }
+      };
+      const pushQuad = (x0, y0, cx, cy, x1, y1, n) => {
+        for (let i = 0; i < n; i++) {
+          const t = i / n, mt = 1 - t;
+          raw.push({ x: mt * mt * x0 + 2 * mt * t * cx + t * t * x1, y: mt * mt * y0 + 2 * mt * t * cy + t * t * y1 });
+        }
+      };
+      pushLine(65, 240, 190, 120, 56);
+      pushQuad(190, 120, 255, 58, 320, 120, 64);
+      pushLine(320, 120, 384, 224, 44);
+      pushQuad(384, 224, 402, 256, 422, 222, 28);
+      pushLine(422, 222, 492, 96, 48);
+      raw.push({ x: 492, y: 96 });
+      let s = 0;
+      t2.samples = raw.map((p, i) => {
+        if (i > 0) s += Math.hypot(p.x - raw[i - 1].x, p.y - raw[i - 1].y);
+        return { x: p.x, y: p.y, s };
+      });
+      t2.totalLen = s;
+    }
+
+    function renderT2Shields() {
+      const wrap = document.getElementById("t2-shields");
+      wrap.innerHTML = "";
+      for (let i = 0; i < D().s2.shields; i++) {
+        const d = document.createElement("span");
+        d.className = "shield-diamond" + (i >= t2.shields ? " lost" : "");
+        wrap.appendChild(d);
+      }
+    }
+
+    function resetT2ToStart(msg, isErr = false) {
+      const cfg = D().s2;
+      const p0 = t2.samples[0];
+      t2.started = false; t2.isHolding = false; t2.shields = cfg.shields; t2.halfW = cfg.halfW;
+      t2.time = cfg.timer; t2.maxTime = cfg.timer; t2.currentS = 0; t2.protectUntil = 0;
+      t2.orb = { x: p0.x, y: p0.y }; t2.lastSafe = { x: p0.x, y: p0.y, s: 0 };
+      renderT2Shields();
+      document.getElementById("t2-pct").textContent = "0%";
+      document.getElementById("t2-timer").textContent = cfg.timer.toFixed(1) + "c";
+      document.getElementById("t2-timer").classList.remove("danger");
+      document.getElementById("t2-bar").style.transform = "scaleX(1)";
+      document.getElementById("t2-bar").classList.remove("danger");
+      const st = document.getElementById("t2-status");
+      st.className = "status-pill" + (isErr ? " err" : "");
+      st.textContent = msg;
+    }
+
+    function startTrial2() {
+      clearTimers();
+      setStepper(1, 2);
+      showScreen("t2");
+      buildT2Track();
+      t2.active = true; t2.clock = 0; t2.pulseBoost = 0; t2.lastTs = performance.now();
+      resetT2ToStart("Торкнись «А», щоб почати", false);
+
+      const canvas = document.getElementById("trace-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function draw() {
+        const sz = resizeHiDPICanvas(canvas, ctx);
+        ctx.save();
+        ctx.scale(sz.w / T2_LW, sz.h / T2_LH);
+
+        ctx.strokeStyle = "rgba(217,181,108,0.045)"; ctx.lineWidth = 1;
+        for (let x = 40; x < T2_LW; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, T2_LH); ctx.stroke(); }
+        for (let y = 40; y < T2_LH; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(T2_LW, y); ctx.stroke(); }
+
+        const tracePath = () => {
+          ctx.beginPath();
+          t2.samples.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        };
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+        tracePath(); ctx.strokeStyle = "rgba(217,181,108,0.58)"; ctx.lineWidth = t2.halfW * 2 + 3; ctx.stroke();
+        tracePath(); ctx.strokeStyle = "#0d0c13"; ctx.lineWidth = t2.halfW * 2 - 1; ctx.stroke();
+
+        ctx.save();
+        tracePath(); ctx.setLineDash([5, 7]); ctx.strokeStyle = "rgba(240,211,148,0.2)"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore();
+
+        // Subtle amber chevron highlighting sharper bend 2
+        ctx.strokeStyle = "rgba(226,164,76,0.72)"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(396, 268); ctx.lineTo(402, 274); ctx.lineTo(410, 268); ctx.stroke();
+
+        if (t2.currentS > 2) {
+          ctx.beginPath();
+          for (const p of t2.samples) {
+            if (p.s > t2.currentS) break;
+            if (p.s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.lineTo(t2.orb.x, t2.orb.y);
+          ctx.strokeStyle = "rgba(240,211,148,0.78)"; ctx.lineWidth = 3; ctx.stroke();
+        }
+
+        const pA = t2.samples[0], pB = t2.samples[t2.samples.length - 1];
+        ctx.beginPath(); ctx.arc(pA.x, pA.y, 17, 0, Math.PI * 2);
+        ctx.fillStyle = "#171521"; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = "#d9b56c"; ctx.stroke();
+        ctx.fillStyle = "#f0d394"; ctx.font = "700 13px Manrope, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("А", pA.x, pA.y + 0.5);
+
+        ctx.beginPath(); ctx.arc(pB.x, pB.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = "#10211a"; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = "#2fd39a"; ctx.stroke();
+        ctx.fillStyle = "#2fd39a"; ctx.fillText("Б", pB.x, pB.y + 0.5);
+
+        if (!t2.isHolding) {
+          const wave = (t2.clock * 1.1) % 1;
+          ctx.beginPath();
+          ctx.arc(t2.orb.x, t2.orb.y, T2_ORB_R + 5 + wave * 14 + t2.pulseBoost * 5, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(240,211,148,${(1 - wave) * 0.6})`; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(t2.orb.x, t2.orb.y, T2_ORB_R, 0, Math.PI * 2);
+        ctx.fillStyle = t2.isHolding ? "#f0d394" : "#d9b56c"; ctx.fill();
+        ctx.lineWidth = 1.8; ctx.strokeStyle = "#0b0a10"; ctx.stroke();
+
+        ctx.restore();
+      }
+
+      const logicalPt = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * T2_LW, y: ((e.clientY - r.top) / r.height) * T2_LH };
+      };
+
+      canvas.onpointerdown = (e) => {
+        if (!t2.active) return;
+        Sound.unlock();
+        const p = logicalPt(e);
+        if (Math.hypot(p.x - t2.orb.x, p.y - t2.orb.y) <= T2_GRAB_R) {
+          t2.isHolding = true; t2.started = true;
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          Sound.click();
+          const st = document.getElementById("t2-status");
+          st.className = "status-pill ok"; st.textContent = "Веди сферу до «Б»";
+        } else { t2.pulseBoost = 1; }
+      };
+
+      canvas.onpointermove = (e) => {
+        if (!t2.active || !t2.isHolding) return;
+        const now = performance.now(), p = logicalPt(e);
+        let best = null, minD = Infinity;
+        for (const sp of t2.samples) {
+          if (Math.abs(sp.s - t2.currentS) > T2_STEP_CLAMP) continue;
+          const d = Math.hypot(p.x - sp.x, p.y - sp.y);
+          if (d < minD) { minD = d; best = sp; }
+        }
+        if (!best) return;
+        if (minD > t2.halfW - 1.5) {
+          if (now >= t2.protectUntil) {
+            t2.isHolding = false; t2.orb = { x: t2.lastSafe.x, y: t2.lastSafe.y }; t2.currentS = t2.lastSafe.s;
+            t2.shields--; t2.protectUntil = now + 450; renderT2Shields();
+            Sound.err(); edgeFlash("err"); shake("card-t2");
+            if (t2.shields <= 0) resetT2ToStart("Щити вичерпано — почни з «А»", true);
+            else {
+              const st = document.getElementById("t2-status");
+              st.className = "status-pill warn"; st.textContent = "Дотик до стінки — торкнись сфери, щоб продовжити";
+            }
+          }
+          return;
+        }
+        t2.orb = { x: p.x, y: p.y };
+        if (best.s > t2.currentS) t2.currentS = best.s;
+        t2.lastSafe = { x: best.x, y: best.y, s: t2.currentS };
+        document.getElementById("t2-pct").textContent = Math.min(100, Math.round((t2.currentS / t2.totalLen) * 100)) + "%";
+        const pB = t2.samples[t2.samples.length - 1];
+        if (t2.currentS >= t2.totalLen - 20 && Math.hypot(p.x - pB.x, p.y - pB.y) <= 24) {
+          t2.active = false; t2.isHolding = false;
+          passTrial(2);
+        }
+      };
+
+      const pauseOrb = () => {
+        if (!t2.active || !t2.isHolding) return;
+        t2.isHolding = false;
+        if (t2.started) {
+          const st = document.getElementById("t2-status");
+          st.className = "status-pill"; st.textContent = "Пауза — торкнись сфери, щоб продовжити";
+        }
+      };
+      canvas.onpointerup = pauseOrb;
+      canvas.onpointercancel = pauseOrb;
+
+      function loop(now) {
+        if (!t2.active) return;
+        const dt = Math.min(0.05, (now - t2.lastTs) / 1000);
+        t2.lastTs = now; t2.clock += dt;
+        if (t2.pulseBoost > 0) t2.pulseBoost = Math.max(0, t2.pulseBoost - dt * 2.5);
+        if (t2.started) {
+          t2.time -= dt;
+          if (t2.time <= 0) {
+            t2.active = false;
+            showTimeoutModal(2, "Час проходження коридору вийшов.");
+            return;
+          }
+          const ratio = t2.time / t2.maxTime;
+          document.getElementById("t2-timer").textContent = t2.time.toFixed(1) + "c";
+          document.getElementById("t2-timer").classList.toggle("danger", ratio < 0.28);
+          document.getElementById("t2-bar").style.transform = `scaleX(${ratio})`;
+          document.getElementById("t2-bar").classList.toggle("danger", ratio < 0.28);
+        }
+        draw();
+        state.rafs.push(requestAnimationFrame(loop));
+      }
+      state.rafs.push(requestAnimationFrame(loop));
+    }
+
+    /* =====================================================================
+       STAGE 3: ІМПУЛЬС ПАМ’ЯТІ
+       ===================================================================== */
+    const t3 = {
+      notes: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25],
+      colors: ["#d9b56c", "#2fd39a", "#62b0ff", "#e2a44c", "#bc96f8", "#f0d394"],
+      round: 0, seq: [], input: [], locked: true
+    };
+
+    function buildHexArena() {
+      const svg = document.getElementById("hex-svg");
+      svg.innerHTML = "";
+      const cx = 170, cy = 160, ringR = 102, hexR = 44;
+      const glyphs = [
+        "M -9 0 L 0 -9 L 9 0 L 0 9 Z",
+        "M -9 -6 L 9 -6 L 0 9 Z",
+        "M -8 -8 L 8 -8 L 8 8 L -8 8 Z",
+        "M 0 -10 L 0 10 M -10 0 L 10 0",
+        "M -9 7 L 0 -9 L 9 7",
+        "M -8 0 A 8 8 0 1 0 8 0 A 8 8 0 1 0 -8 0"
+      ];
+      svg.appendChild(svgEl("circle", { cx, cy, r: 42, fill: "#0a090f", stroke: "rgba(217,181,108,0.28)", "stroke-width": 1.2 }));
+      const label = svgEl("text", { id: "hex-center-label", x: cx, y: cy + 5, "text-anchor": "middle", fill: "#f0d394", "font-family": "Manrope, sans-serif", "font-size": 16, "font-weight": 700 });
+      label.textContent = "1";
+      svg.appendChild(label);
+
+      for (let i = 0; i < 6; i++) {
+        const ang = ((-90 + i * 60) * Math.PI) / 180;
+        const g = svgEl("g", { class: "hex-btn-group disabled", "data-i": i, transform: `translate(${(cx + ringR * Math.cos(ang)).toFixed(1)} ${(cy + ringR * Math.sin(ang)).toFixed(1)})` });
+        g.style.setProperty("--hex-active", t3.colors[i]);
+        const pts = [];
+        for (let k = 0; k < 6; k++) {
+          const a = ((k * 60 - 30) * Math.PI) / 180;
+          pts.push(`${(hexR * Math.cos(a)).toFixed(1)},${(hexR * Math.sin(a)).toFixed(1)}`);
+        }
+        g.appendChild(svgEl("polygon", { class: "hex-poly", points: pts.join(" ") }));
+        g.appendChild(svgEl("path", { class: "hex-glyph", d: glyphs[i] }));
+        g.addEventListener("click", () => onHexTap(i));
+        svg.appendChild(g);
+      }
+    }
+
+    function flashHex(idx, ms = 380) {
+      const g = document.querySelector(`#hex-svg .hex-btn-group[data-i="${idx}"]`);
+      if (!g) return;
+      g.classList.add("lit");
+      Sound.tone(t3.notes[idx], ms / 1000, "triangle", 0.08);
+      state.timers.push(setTimeout(() => g.classList.remove("lit"), ms));
+    }
+
+    function setHexLocked(flag) {
+      t3.locked = flag;
+      document.querySelectorAll("#hex-svg .hex-btn-group").forEach(g => g.classList.toggle("disabled", flag));
+    }
+
+    function startTrial3() {
+      clearTimers();
+      setStepper(2, 3);
+      showScreen("t3");
+      buildHexArena();
+      t3.round = 0;
+      playHexRound();
+    }
+
+    function playHexRound() {
+      const cfg = D().s3;
+      const total = cfg.seqs.length;
+      setHexLocked(true);
+      t3.input = [];
+      t3.seq = Array.from({ length: cfg.seqs[t3.round] }, () => Math.floor(Math.random() * 6));
+      document.getElementById("t3-round").textContent = `Раунд ${t3.round + 1} / ${total}`;
+      document.getElementById("hex-center-label").textContent = `${t3.round + 1}/${total}`;
+      document.getElementById("t3-bar").style.transform = `scaleX(${t3.round / total})`;
+      document.getElementById("t3-status").className = "status-pill";
+      document.getElementById("t3-status").textContent = "Запам’ятовуй…";
+
+      t3.seq.forEach((v, i) => state.timers.push(setTimeout(() => flashHex(v, cfg.flash), 380 + i * cfg.gap)));
+      state.timers.push(setTimeout(() => {
+        setHexLocked(false);
+        document.getElementById("t3-status").className = "status-pill ok";
+        document.getElementById("t3-status").textContent = "Повтори послідовність";
+      }, 380 + t3.seq.length * cfg.gap + 140));
+    }
+
+    function onHexTap(idx) {
+      if (t3.locked) return;
+      flashHex(idx, 200);
+      const pos = t3.input.length;
+      t3.input.push(idx);
+      if (t3.seq[pos] !== idx) {
+        setHexLocked(true);
+        Sound.err(); edgeFlash("err"); shake("card-t3");
+        document.getElementById("t3-status").className = "status-pill err";
+        document.getElementById("t3-status").textContent = "Помилка! Повторюємо раунд…";
+        state.timers.push(setTimeout(playHexRound, 900));
+        return;
+      }
+      if (t3.input.length === t3.seq.length) {
+        setHexLocked(true);
+        t3.round++;
+        const total = D().s3.seqs.length;
+        document.getElementById("t3-bar").style.transform = `scaleX(${t3.round / total})`;
+        if (t3.round >= total) state.timers.push(setTimeout(() => passTrial(3), 400));
+        else {
+          document.getElementById("t3-status").textContent = "Точно! Наступний раунд…";
+          state.timers.push(setTimeout(playHexRound, 640));
+        }
+      }
+    }
+
+    /* =====================================================================
+       STAGE 4: ПІД ТИСКОМ
+       ===================================================================== */
+    const P4_COLORS = ["gold", "green", "red", "blue", "purple"];
+    const P4_COLOR_UA = { gold: "золота", green: "зелена", red: "червона", blue: "синя", purple: "фіолетова" };
+    const P4_SHAPES = {
+      circle:   `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#f4efe4"/></svg>`,
+      square:   `<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="#f4efe4"/></svg>`,
+      triangle: `<svg viewBox="0 0 24 24"><polygon points="12,4 21,19 3,19" fill="#f4efe4"/></svg>`,
+      diamond:  `<svg viewBox="0 0 24 24"><polygon points="12,3 21,12 12,21 3,12" fill="#f4efe4"/></svg>`,
+      star:     `<svg viewBox="0 0 24 24"><polygon points="12,2 14.9,8.6 22,9.3 16.6,14 18.2,21 12,17.3 5.8,21 7.4,14 2,9.3 9.1,8.6" fill="#f4efe4"/></svg>`
+    };
+    const P4_SHAPE_KEYS = Object.keys(P4_SHAPES);
+
+    const p4 = { active: false, answered: false, lockout: false, streak: 0, goal: 10, time: 3.5, max: 3.5, shouldPress: true, reason: "", lastTs: 0, lastAns: null, sameCount: 0, lastRule: -1, tickAcc: 0 };
+
+    function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function renderP4Streak(errFlag = false) {
+      const wrap = document.getElementById("p4-streak");
+      wrap.innerHTML = "";
+      for (let i = 0; i < p4.goal; i++) {
+        const d = document.createElement("div");
+        d.className = "streak-seg" + (i < p4.streak ? " filled" : "") + (errFlag && i === 0 ? " err" : "");
+        wrap.appendChild(d);
+      }
+    }
+
+    function evalP4Rule(id, btnColor, shape, num) {
+      switch (id) {
+        case 1: return { show: "none", text: "НАТИСНИ, ЯКЩО КНОПКА ЗЕЛЕНА", ok: btnColor === "green", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 2: return { show: "none", text: "НЕ НАТИСКАЙ, ЯКЩО КНОПКА ЧЕРВОНА", ok: btnColor !== "red", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 3: return { show: "none", text: "НАТИСНИ, ЯКЩО КНОПКА НЕ ЗОЛОТА", ok: btnColor !== "gold", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 4: return { show: "none", text: "ПРОПУСТИ, ЯКЩО КНОПКА СИНЯ", ok: btnColor !== "blue", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 5: return { show: "none", text: "НАТИСНИ, ЯКЩО КНОПКА ЧЕРВОНА АБО СИНЯ", ok: btnColor === "red" || btnColor === "blue", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 6: return { show: "none", text: "НЕ НАТИСКАЙ, ЯКЩО КНОПКА ФІОЛЕТОВА", ok: btnColor !== "purple", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 7: return { show: "none", text: "НАТИСНИ, ЯКЩО КНОПКА НЕ ЗЕЛЕНА", ok: btnColor !== "green", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 8: return { show: "none", text: "ПРОПУСТИ, ЯКЩО КНОПКА НЕ ЧЕРВОНА", ok: btnColor === "red", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        case 9: return { show: "shape", text: "НАТИСНИ, ЯКЩО БАЧИШ КОЛО", ok: shape === "circle", reason: shape === "circle" ? "це було коло" : "це не коло" };
+        case 10: return { show: "shape", text: "НЕ НАТИСКАЙ, ЯКЩО БАЧИШ РОМБ", ok: shape !== "diamond", reason: shape === "diamond" ? "це був ромб" : "це не ромб" };
+        case 11: return { show: "shape", text: "НАТИСНИ, ЯКЩО БАЧИШ ТРИКУТНИК", ok: shape === "triangle", reason: shape === "triangle" ? "це був трикутник" : "це не трикутник" };
+        case 12: return { show: "shape", text: "ТИСНИ, ТІЛЬКИ ЯКЩО ЦЕ НЕ КВАДРАТ", ok: shape !== "square", reason: shape === "square" ? "це був квадрат" : "це не квадрат" };
+        case 13: return { show: "shape", text: "ПРОПУСТИ, ЯКЩО БАЧИШ ЗІРКУ", ok: shape !== "star", reason: shape === "star" ? "це була зірка" : "це не зірка" };
+        case 14: return { show: "num", text: "НАТИСНИ, ЯКЩО ЧИСЛО ПАРНЕ", ok: num % 2 === 0, reason: num % 2 === 0 ? `${num} — парне` : `${num} — непарне` };
+        case 15: return { show: "num", text: "НЕ НАТИСКАЙ, ЯКЩО ЧИСЛО БІЛЬШЕ ЗА 5", ok: num <= 5, reason: num > 5 ? `${num} > 5` : `${num} ≤ 5` };
+        case 16: return { show: "num", text: "ТИСНИ, ЯКЩО ЧИСЛО МЕНШЕ ЗА 4", ok: num < 4, reason: num < 4 ? `${num} < 4` : `${num} ≥ 4` };
+        case 17: return { show: "num", text: "ПРОПУСТИ, ЯКЩО ЧИСЛО НЕПАРНЕ", ok: num % 2 === 0, reason: num % 2 === 0 ? `${num} — парне` : `${num} — непарне` };
+        case 18: return { show: "none", text: "ЗАВЖДИ ПРОПУСТИ ЦЕЙ РАУНД", ok: false, reason: "потрібно було пропустити" };
+        case 19: return { show: "shape", text: "ІГНОРУЙ КОЛІР: НАТИСНИ, ЯКЩО КОЛО", ok: shape === "circle", reason: shape === "circle" ? "це було коло" : "це не коло" };
+        case 20: return { show: "shape", text: "НАТИСНИ, ЯКЩО КВАДРАТ І КНОПКА НЕ ЧЕРВОНА", ok: shape === "square" && btnColor !== "red", reason: "умова не збіглася" };
+        case 21: return { show: "none", text: "НЕ НАТИСКАЙ, ЯКЩО КНОПКА НЕ ЧЕРВОНА", ok: btnColor === "red", reason: `кнопка була ${P4_COLOR_UA[btnColor]}` };
+        default: return { show: "shape", text: "ТИСНИ, ЯКЩО КНОПКА ЗОЛОТА І ЦЕ ЗІРКА", ok: btnColor === "gold" && shape === "star", reason: "умова не збіглася" };
+      }
+    }
+
+    function generateP4Round() {
+      const cfg = D().s4;
+      const allowTrick = cfg.allowDoubleNeg && p4.streak >= 3;
+      const pool = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+      if (allowTrick) pool.push(21, 22);
+      const id = rnd(pool.filter(x => x !== p4.lastRule));
+
+      let wantPress = Math.random() < 0.5;
+      if (p4.sameCount >= 3) wantPress = !p4.lastAns;
+
+      let btnColor, shape, num, ev;
+      for (let i = 0; i < 40; i++) {
+        btnColor = rnd(P4_COLORS);
+        shape = rnd(P4_SHAPE_KEYS);
+        num = 1 + Math.floor(Math.random() * 9);
+        ev = evalP4Rule(id, btnColor, shape, num);
+        if (ev.ok === wantPress) break;
+      }
+      if (ev.ok === p4.lastAns) p4.sameCount++;
+      else { p4.lastAns = ev.ok; p4.sameCount = 1; }
+
+      const prog = Math.min(1, p4.streak / Math.max(1, cfg.goal - 1));
+      const dur = cfg.tStart + (cfg.tEnd - cfg.tStart) * prog;
+      return { id, btnColor, shape, num, ...ev, dur };
+    }
+
+    function startTrial4() {
+      clearTimers();
+      setStepper(3, 4);
+      showScreen("t4");
+      p4.active = true; p4.streak = 0; p4.goal = D().s4.goal; p4.lastRule = -1; p4.lastAns = null; p4.sameCount = 0;
+      renderP4Streak();
+      document.getElementById("p4-press-btn").onclick = () => submitP4(true);
+      document.getElementById("p4-skip-btn").onclick = () => submitP4(false);
+      nextP4Round();
+    }
+
+    function nextP4Round() {
+      if (!p4.active) return;
+      const r = generateP4Round();
+      p4.lastRule = r.id; p4.shouldPress = r.ok; p4.reason = r.reason;
+      p4.max = r.dur; p4.time = r.dur; p4.answered = false; p4.lockout = true;
+      p4.lastTs = performance.now(); p4.tickAcc = 0;
+
+      document.getElementById("p4-prompt-box").className = "p4-prompt-box";
+      document.getElementById("p4-rule-text").textContent = r.text;
+
+      const pill = document.getElementById("p4-stim-pill");
+      if (r.show === "shape") {
+        pill.style.display = "inline-flex";
+        pill.innerHTML = P4_SHAPES[r.shape];
+      } else if (r.show === "num") {
+        pill.style.display = "inline-flex";
+        pill.textContent = String(r.num);
+      } else {
+        pill.style.display = "none";
+      }
+
+      const pressBtn = document.getElementById("p4-press-btn");
+      const skipBtn = document.getElementById("p4-skip-btn");
+      pressBtn.className = `p4-btn-press c-${r.btnColor}`;
+      pressBtn.disabled = true; skipBtn.disabled = true;
+
+      document.getElementById("t4-status").className = "status-pill";
+      document.getElementById("t4-status").textContent = `Серія без помилок: ${p4.streak} / ${p4.goal}`;
+      const fn = document.getElementById("p4-footnote");
+      fn.className = "p4-footnote";
+      fn.textContent = "Таймер збігає → автоматичний пропуск (без штрафу, якщо потрібно було пропустити).";
+
+      state.timers.push(setTimeout(() => {
+        if (p4.active && !p4.answered) { p4.lockout = false; pressBtn.disabled = false; skipBtn.disabled = false; }
+      }, 180));
+
+      function tick(now) {
+        if (!p4.active || p4.answered) return;
+        const dt = Math.min(0.05, (now - p4.lastTs) / 1000);
+        p4.lastTs = now;
+        p4.time -= dt;
+        if (p4.time <= 0) {
+          p4.time = 0;
+          document.getElementById("t4-timer").textContent = "0.0c";
+          document.getElementById("t4-bar").style.transform = "scaleX(0)";
+          submitP4(false);
+          return;
+        }
+        const ratio = p4.time / p4.max;
+        document.getElementById("t4-timer").textContent = p4.time.toFixed(1) + "c";
+        document.getElementById("t4-timer").classList.toggle("danger", ratio < 0.3);
+        document.getElementById("t4-bar").style.transform = `scaleX(${ratio})`;
+        document.getElementById("t4-bar").classList.toggle("danger", ratio < 0.3);
+        p4.tickAcc += dt;
+        if (p4.tickAcc >= (ratio < 0.3 ? 0.45 : 0.95)) { p4.tickAcc = 0; Sound.tick(); }
+        state.rafs.push(requestAnimationFrame(tick));
+      }
+      state.rafs.push(requestAnimationFrame(tick));
+    }
+
+    function submitP4(pressed) {
+      if (!p4.active || p4.answered || p4.lockout) return;
+      p4.answered = true;
+      document.getElementById("p4-press-btn").disabled = true;
+      document.getElementById("p4-skip-btn").disabled = true;
+      const box = document.getElementById("p4-prompt-box");
+      const st = document.getElementById("t4-status");
+      const fn = document.getElementById("p4-footnote");
+
+      if (pressed === p4.shouldPress) {
+        p4.streak++;
+        renderP4Streak();
+        box.className = "p4-prompt-box ok";
+        Sound.lock(); edgeFlash("ok");
+        st.className = "status-pill ok";
+        st.textContent = `Серія без помилок: ${p4.streak} / ${p4.goal}`;
+        fn.className = "p4-footnote ok";
+        fn.textContent = `✓ ${p4.reason}`;
+        if (p4.streak >= p4.goal) {
+          p4.active = false;
+          state.timers.push(setTimeout(() => passTrial(4), 560));
+        } else {
+          state.timers.push(setTimeout(nextP4Round, 560));
+        }
+      } else {
+        p4.streak = 0;
+        renderP4Streak(true);
+        box.className = "p4-prompt-box err";
+        Sound.err(); edgeFlash("err"); shake("card-t4");
+        st.className = "status-pill err";
+        st.textContent = `Серія без помилок: 0 / ${p4.goal}`;
+        fn.className = "p4-footnote err";
+        fn.textContent = p4.shouldPress ? `Треба було натиснути! (${p4.reason})` : `Помилка: ${p4.reason}`;
+        state.timers.push(setTimeout(nextP4Round, 1100));
+      }
+    }
+
+    /* =====================================================================
+       STAGE 5: ФІНАЛЬНИЙ НАТИСК (ROLLING 3-NODE RESHUFFLE + CORE HOLD)
+       ===================================================================== */
+    const t5 = { active: false, phase: "A", current: 1, time: 21, max: 21, hold: 0, holding: false, last: 0, guardUntil: 0, lastTapPct: null };
+
+    function clearT5Nodes() {
+      document.getElementById("t5-arena").querySelectorAll(".t5-node").forEach(n => n.remove());
+    }
+
+    function spawnT5Wave() {
+      clearT5Nodes();
+      const arena = document.getElementById("t5-arena");
+      const used = [];
+      const cfg = D().s5;
+
+      const pickSpot = (avoidLastTap = false) => {
+        for (let i = 0; i < 120; i++) {
+          const x = 14 + Math.random() * 72;
+          const y = 16 + Math.random() * 68;
+          if (used.some(u => Math.hypot(u.x - x, u.y - y) < 23)) continue;
+          if (avoidLastTap && t5.lastTapPct && Math.hypot(t5.lastTapPct.x - x, t5.lastTapPct.y - y) < 24) continue;
+          used.push({ x, y });
+          return { x, y };
+        }
+        return { x: 16 + Math.random() * 68, y: 18 + Math.random() * 64 };
+      };
+
+      for (let num = t5.current; num <= Math.min(8, t5.current + 2); num++) {
+        const p = pickSpot(false);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "t5-node";
+        b.style.left = p.x + "%";
+        b.style.top = p.y + "%";
+        b.textContent = num;
+        b.onpointerdown = (e) => {
+          e.preventDefault();
+          const now = performance.now();
+          if (!t5.active || t5.phase !== "A" || now < t5.guardUntil) return;
+          Sound.unlock();
+          t5.lastTapPct = p;
+          if (num === t5.current) {
+            Sound.tone(360 + num * 68, 0.14, "triangle", 0.075);
+            t5.current++;
+            t5.guardUntil = now + 110;
+            if (t5.current > 8) enterT5Core();
+            else {
+              document.getElementById("t5-status").className = "status-pill ok";
+              document.getElementById("t5-status").textContent = `Вузол: ${t5.current} / 8`;
+              spawnT5Wave();
+            }
+          } else {
+            penalizeT5(`Не той вузол! (-${cfg.penalty}с)`);
+          }
+        };
+        arena.appendChild(b);
+      }
+
+      for (let d = 0; d < cfg.traps; d++) {
+        const p = pickSpot(true);
+        const dec = document.createElement("button");
+        dec.type = "button";
+        dec.className = "t5-node decoy";
+        dec.style.left = p.x + "%";
+        dec.style.top = p.y + "%";
+        dec.textContent = "×";
+        dec.onpointerdown = (e) => {
+          e.preventDefault();
+          const now = performance.now();
+          if (!t5.active || t5.phase !== "A" || now < t5.guardUntil) return;
+          Sound.unlock();
+          penalizeT5(`Пастка! (-${cfg.penalty}с)`);
+        };
+        arena.appendChild(dec);
+      }
+    }
+
+    function penalizeT5(msg) {
+      t5.time = Math.max(0.2, t5.time - D().s5.penalty);
+      t5.guardUntil = performance.now() + 180;
+      Sound.err(); edgeFlash("err"); shake("card-t5");
+      document.getElementById("t5-status").className = "status-pill err";
+      document.getElementById("t5-status").textContent = msg;
+      spawnT5Wave();
+    }
+
+    function enterT5Core() {
+      t5.phase = "B";
+      clearT5Nodes();
+      t5.hold = 0; t5.holding = false;
+      document.getElementById("t5-core-wrap").classList.add("active");
+      document.getElementById("t5-core-arc").style.strokeDashoffset = "603.19";
+      document.getElementById("t5-desc").textContent = "Затисни та утримуй фінальне ядро, щоб розблокувати скриньку.";
+      document.getElementById("t5-status").className = "status-pill ok";
+      document.getElementById("t5-status").textContent = "Утримуй ядро";
+      document.getElementById("t5-bar").classList.remove("danger");
+      document.getElementById("t5-timer").classList.remove("danger");
+      document.getElementById("t5-timer").textContent = "0%";
+    }
+
+    function startTrial5() {
+      clearTimers();
+      setStepper(4, 5);
+      showScreen("t5");
+      const cfg = D().s5;
+      document.getElementById("t5-core-wrap").classList.remove("active", "holding");
+      document.getElementById("t5-desc").innerHTML = "Натискай золоті вузли строго по порядку <strong>1 → 8</strong>, уникаючи червоних пасток <strong>×</strong>.";
+      document.getElementById("t5-status").className = "status-pill";
+      document.getElementById("t5-status").textContent = "Вузол: 1 / 8";
+
+      t5.active = true; t5.phase = "A"; t5.current = 1; t5.time = cfg.timer; t5.max = cfg.timer;
+      t5.hold = 0; t5.holding = false; t5.last = performance.now(); t5.guardUntil = 0; t5.lastTapPct = null;
+      spawnT5Wave();
+
+      const cb = document.getElementById("t5-core-btn");
+      const cw = document.getElementById("t5-core-wrap");
+      cb.onpointerdown = (e) => {
+        e.preventDefault();
+        if (t5.active && t5.phase === "B") { t5.holding = true; cb.classList.add("holding"); cw.classList.add("holding"); }
+      };
+      const stopHold = () => {
+        t5.holding = false; cb.classList.remove("holding"); cw.classList.remove("holding"); Sound.updateDrone(false, 0);
+      };
+      window.addEventListener("pointerup", stopHold);
+
+      function tick(now) {
+        if (!t5.active) { window.removeEventListener("pointerup", stopHold); return; }
+        const dt = Math.min(0.05, (now - t5.last) / 1000);
+        t5.last = now;
+        if (t5.phase === "A") {
+          t5.time -= dt;
+          if (t5.time <= 0) {
+            t5.active = false;
+            window.removeEventListener("pointerup", stopHold);
+            showTimeoutModal(5, "Час на натискання вузлів вийшов.");
+            return;
+          }
+          const ratio = t5.time / t5.max;
+          document.getElementById("t5-timer").textContent = t5.time.toFixed(1) + "c";
+          document.getElementById("t5-timer").classList.toggle("danger", ratio < 0.3);
+          document.getElementById("t5-bar").style.transform = `scaleX(${ratio})`;
+          document.getElementById("t5-bar").classList.toggle("danger", ratio < 0.3);
+        } else {
+          if (t5.holding) {
+            t5.hold = Math.min(1, t5.hold + dt / cfg.hold);
+            Sound.updateDrone(true, t5.hold);
+            if (t5.hold >= 1) {
+              t5.active = false; Sound.updateDrone(false, 0); window.removeEventListener("pointerup", stopHold);
+              passTrial(5);
+              return;
+            }
+          } else if (t5.hold > 0) {
+            t5.hold = Math.max(0, t5.hold - dt * 0.48);
+            Sound.updateDrone(false, 0);
+          }
+          document.getElementById("t5-timer").textContent = Math.round(t5.hold * 100) + "%";
+          document.getElementById("t5-bar").style.transform = `scaleX(${t5.hold})`;
+          document.getElementById("t5-core-arc").style.strokeDashoffset = String(603.19 * (1 - t5.hold));
+        }
+        state.rafs.push(requestAnimationFrame(tick));
+      }
+      state.rafs.push(requestAnimationFrame(tick));
+    }
+
+    /* Keyboard Support */
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && state.screen === "t5" && t5.active && t5.phase === "B") {
+        e.preventDefault(); t5.holding = true;
+        document.getElementById("t5-core-btn").classList.add("holding");
+        document.getElementById("t5-core-wrap").classList.add("holding");
+        return;
+      }
+      if (e.repeat) return;
+      if ((e.code === "Space" || e.code === "Enter") && state.screen === "t1") {
+        e.preventDefault(); tryLockRing();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space" && state.screen === "t5" && t5.phase === "B") {
+        t5.holding = false;
+        document.getElementById("t5-core-btn").classList.remove("holding");
+        document.getElementById("t5-core-wrap").classList.remove("holding");
+        Sound.updateDrone(false, 0);
+      }
+    });
+
+    /* =====================================================================
+       FINALE: FLAT 2D VECTOR SVG GIFT BOX REVEAL
+       ===================================================================== */
+    document.getElementById("gift-eyebrow").textContent = GIFT_CONFIG.eyebrow;
+    document.getElementById("gift-title").textContent = GIFT_CONFIG.title;
+    document.getElementById("gift-subtitle").textContent = GIFT_CONFIG.subtitle;
+    document.getElementById("gift-msg").textContent = GIFT_CONFIG.message;
+    document.getElementById("gift-sender").textContent = GIFT_CONFIG.sender;
+    document.getElementById("gift-note").textContent = GIFT_CONFIG.note;
+
+    function openGiftScreen() {
+      clearTimers();
+      setStepper(5, 0);
+      document.getElementById("gift-header").style.display = "block";
+      document.getElementById("gift-stage-2d").style.display = "flex";
+      document.getElementById("gift-svg-2d").classList.remove("open");
+      document.getElementById("btn-open-gift").style.display = "inline-flex";
+      document.getElementById("cert-card").classList.remove("show", "visible", "draw");
+      showScreen("gift");
+    }
+
+    document.getElementById("btn-open-gift").addEventListener("click", () => {
+      Sound.unlock();
+      Sound.reveal();
+      document.getElementById("btn-open-gift").style.display = "none";
+      document.getElementById("gift-header").style.display = "none";
+      document.getElementById("gift-svg-2d").classList.add("open");
+
+      state.timers.push(setTimeout(() => {
+        document.getElementById("gift-stage-2d").style.display = "none";
+        const card = document.getElementById("cert-card");
+        card.classList.add("show");
+        requestAnimationFrame(() => card.classList.add("visible", "draw"));
+      }, 1450));
+    });
+
+    document.getElementById("btn-replay-gift").addEventListener("click", () => {
+      openGiftScreen();
+      Sound.click();
+    });
+
+    document.getElementById("btn-restart-all").addEventListener("click", () => {
+      clearTimers();
+      state.activeStage = 0;
+      setStepper(0, 0);
+      showScreen("intro");
+    });
+
+    /* =====================================================================
+       BOOT & URL PREVIEW PARAM (?stage=1..5 | reveal)
+       ===================================================================== */
+    renderSettingsUI();
+    syncAudioUI();
+    const qs = new URLSearchParams(window.location.search).get("stage");
+    if (qs === "1") startStageByNum(1);
+    else if (qs === "2") startStageByNum(2);
+    else if (qs === "3") startStageByNum(3);
+    else if (qs === "4") startStageByNum(4);
+    else if (qs === "5") startStageByNum(5);
+    else if (qs === "reveal") openGiftScreen();
+  </script>
+</body>
+</html>
